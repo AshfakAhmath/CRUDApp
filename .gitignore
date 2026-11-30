@@ -31,3 +31,21 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Local configuration and credentials ###
+.env
+.env.*
+!.env.example
+src/main/resources/application-local.properties
+src/main/resources/application-local.yml
+src/main/resources/application-local.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+### Local database files and logs ###
+*.mv.db
+*.trace.db
+*.log
