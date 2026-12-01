@@ -1,6 +1,8 @@
 package com.example.HelloWorld;
 
 import com.example.HelloWorld.models.Todo;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -17,6 +19,10 @@ public class TodoController {
     @Autowired
     private TodoService todoService;
 
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Todo retrieve successfully"),
+            @ApiResponse(responseCode = "404", description = "Todo was not found!")
+    })
     @GetMapping("/{id}")
     ResponseEntity<Todo> getTodo(@PathVariable long id) {
         try {

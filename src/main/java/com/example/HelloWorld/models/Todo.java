@@ -1,5 +1,6 @@
 package com.example.HelloWorld.models;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -13,6 +14,7 @@ public class Todo {
     @GeneratedValue
     long id;
     @NotBlank
+    @Schema(name = "title", example = "Completed Spring Boot")
     String title;
     @NotBlank
     String description;

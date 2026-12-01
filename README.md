@@ -1,6 +1,6 @@
 # Spring Boot learning project
 
-A Java 25 Spring Boot backend for practising REST APIs, Spring Data JPA, PostgreSQL configuration, validation, pagination, and OpenAPI documentation. A React Native client is planned.
+A Java 25 Spring Boot backend for practising REST APIs, Spring Data JPA, PostgreSQL configuration, validation, pagination, OpenAPI documentation, and HTTP Basic authentication. A React Native client is planned.
 
 ## Implemented API
 
@@ -42,9 +42,25 @@ The springdoc Web MVC UI starter provides:
 
 Swagger's request actions call the API and can change data. Use a development database.
 
+The read-one operation documents HTTP 200 and 404 responses, and the Todo title schema includes an example value. These annotations describe the API; controller and service code still determine its behaviour.
+
+## HTTP Basic authentication
+
+`SecurityConfig` requires authentication for every request, including Todo routes, `/hello`, OpenAPI JSON, and Swagger UI. Supply your local API account through HTTP Basic authentication. Its settings use `APP_USERNAME` (default `admin`) and `APP_PASSWORD` from environment variables or the ignored local properties file. Your existing API account values are preserved locally; no runtime password is tracked.
+
+The API account is separate from the PostgreSQL account configured by `DB_USERNAME` and `DB_PASSWORD`. This learning setup uses Spring Boot's configured in-memory user; registration, database-backed accounts, and per-user task ownership are not implemented.
+
+The current filter chain explicitly disables CSRF protection. This is the course's current configuration, not a complete browser or production security design. Review CSRF and session behaviour for the chosen client, and use HTTPS before sending Basic credentials beyond local development. Base64 encoding of Basic credentials is not encryption.
+
+For a local account still named `admin`, this command prompts for its API password rather than storing the password in command history:
+
+```powershell
+curl.exe --user admin http://localhost:8090/api/v1/todo
+```
+
 ## Verification and remaining work
 
-Tests use a dedicated H2 configuration under `src/test/resources`, so they do not require PostgreSQL credentials or modify a personal database. They cover context startup, a real HTTP CRUD lifecycle, page content and metadata, blank/missing-field rejection on create and update, and OpenAPI/Swagger UI responses.
+Tests use dedicated H2 settings and public test-only authentication fixtures under `src/test/resources`, so they do not require real credentials or modify a personal database. They cover context startup, authenticated HTTP CRUD, pagination, validation failures, generated API documentation, and HTTP 401 for missing/incorrect credentials. Security filters remain enabled in the tests.
 
 The current API is still a learning implementation:
 
@@ -52,6 +68,6 @@ The current API is still a learning implementation:
 - The GET handler treats every runtime exception as not found. Missing update/delete records need a deliberate, shared error contract.
 - Pagination has no documented maximum size, default values, deterministic sort, or dedicated invalid-range handling.
 - Pagination currently exposes the framework's page JSON representation; a stable response DTO is future work.
-- Request/response DTOs, length constraints, migrations, authentication, and task ownership remain future work.
+- Request/response DTOs, length constraints, migrations, account registration, and task ownership remain future work.
 
 The earlier `/get` and `TodoId` query-parameter demo handlers have been removed. Build output, IDE files, and local credentials are excluded from Git.

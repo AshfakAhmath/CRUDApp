@@ -25,11 +25,17 @@ class TodoApiIntegrationTests {
     @Value("${local.server.port}")
     private int port;
 
+    @Value("${spring.security.user.name}")
+    private String username;
+
+    @Value("${spring.security.user.password}")
+    private String password;
+
     @Test
     void createsListsUpdatesAndDeletesTodoOverHttp() {
         RestClient client = RestClient.builder()
                 .baseUrl("http://localhost:" + port + "/api/v1/todo")
-                .build();
+                .defaultHeaders(headers -> headers.setBasicAuth(username, password)).build();
 
         ResponseEntity<Todo[]> initialList = client.get().retrieve().toEntity(Todo[].class);
         assertEquals(HttpStatus.OK, initialList.getStatusCode());
@@ -92,7 +98,7 @@ class TodoApiIntegrationTests {
     void returnsPagedTodoContentAndMetadata() {
         RestClient client = RestClient.builder()
                 .baseUrl("http://localhost:" + port + "/api/v1/todo")
-                .build();
+                .defaultHeaders(headers -> headers.setBasicAuth(username, password)).build();
         List<Todo> created = new ArrayList<>();
         try {
             for (int i = 0; i < 3; i++) {
@@ -133,7 +139,7 @@ class TodoApiIntegrationTests {
     void rejectsBlankAndMissingFieldsBeforeSaving() {
         RestClient client = RestClient.builder()
                 .baseUrl("http://localhost:" + port + "/api/v1/todo")
-                .build();
+                .defaultHeaders(headers -> headers.setBasicAuth(username, password)).build();
         Todo[] before = client.get().retrieve().body(Todo[].class);
         assertNotNull(before);
         Todo blankTitle = new Todo();
@@ -156,7 +162,8 @@ class TodoApiIntegrationTests {
 
     @Test
     void publishesOpenApiAndSwaggerUi() {
-        RestClient client = RestClient.builder().baseUrl("http://localhost:" + port).build();
+        RestClient client = RestClient.builder().baseUrl("http://localhost:" + port)
+                .defaultHeaders(headers -> headers.setBasicAuth(username, password)).build();
         ResponseEntity<Map> specification = client.get().uri("/v3/api-docs")
                 .retrieve().toEntity(Map.class);
         assertEquals(HttpStatus.OK, specification.getStatusCode());
@@ -166,6 +173,15 @@ class TodoApiIntegrationTests {
         assertNotNull(paths);
         assertTrue(paths.containsKey("/api/v1/todo/page"));
         assertTrue(paths.containsKey("/api/v1/todo/create"));
+        Map<?, ?> readOperation = (Map<?, ?>) ((Map<?, ?>) paths.get("/api/v1/todo/{id}")).get("get");
+        Map<?, ?> responses = (Map<?, ?>) readOperation.get("responses");
+        assertTrue(responses.containsKey("200"));
+        assertEquals("Todo was not found!", ((Map<?, ?>) responses.get("404")).get("description"));
+        Map<?, ?> components = (Map<?, ?>) specification.getBody().get("components");
+        Map<?, ?> schemas = (Map<?, ?>) components.get("schemas");
+        Map<?, ?> todoSchema = (Map<?, ?>) schemas.get("Todo");
+        Map<?, ?> fields = (Map<?, ?>) todoSchema.get("properties");
+        assertEquals("Completed Spring Boot", ((Map<?, ?>) fields.get("title")).get("example"));
         ResponseEntity<String> ui = client.get().uri("/swagger-ui/index.html")
                 .retrieve().toEntity(String.class);
         assertEquals(HttpStatus.OK, ui.getStatusCode());
@@ -173,5 +189,23 @@ class TodoApiIntegrationTests {
         assertTrue(MediaType.TEXT_HTML.isCompatibleWith(ui.getHeaders().getContentType()));
         assertNotNull(ui.getBody());
         assertTrue(ui.getBody().contains("Swagger UI"));
+    }
+
+    @Test
+    void rejectsMissingAndInvalidBasicCredentials() {
+        RestClient anonymous = RestClient.builder().baseUrl("http://localhost:" + port).build();
+        for (String path : List.of("/api/v1/todo", "/v3/api-docs", "/swagger-ui/index.html")) {
+            HttpClientErrorException.Unauthorized error = assertThrows(
+                    HttpClientErrorException.Unauthorized.class,
+                    () -> anonymous.get().uri(path).retrieve().toBodilessEntity());
+            assertNotNull(error.getResponseHeaders());
+            String challenge = error.getResponseHeaders().getFirst("WWW-Authenticate");
+            assertNotNull(challenge);
+            assertTrue(challenge.startsWith("Basic "));
+        }
+        RestClient wrongPassword = RestClient.builder().baseUrl("http://localhost:" + port)
+                .defaultHeaders(headers -> headers.setBasicAuth(username, password + "-wrong")).build();
+        assertThrows(HttpClientErrorException.Unauthorized.class,
+                () -> wrongPassword.get().uri("/api/v1/todo").retrieve().toBodilessEntity());
     }
 }
