@@ -5,9 +5,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -81,5 +86,92 @@ class TodoApiIntegrationTests {
         Todo[] remaining = client.get().retrieve().body(Todo[].class);
         assertNotNull(remaining);
         assertEquals(0, remaining.length);
+    }
+
+    @Test
+    void returnsPagedTodoContentAndMetadata() {
+        RestClient client = RestClient.builder()
+                .baseUrl("http://localhost:" + port + "/api/v1/todo")
+                .build();
+        List<Todo> created = new ArrayList<>();
+        try {
+            for (int i = 0; i < 3; i++) {
+                Todo request = new Todo();
+                request.setTitle("Pagination task " + i);
+                request.setDescription("Verify page boundaries and totals");
+                Todo saved = client.post().uri("/create").body(request)
+                        .retrieve().body(Todo.class);
+                assertNotNull(saved);
+                created.add(saved);
+            }
+            ResponseEntity<Map> response = client.get().uri("/page?page=0&size=2")
+                    .retrieve().toEntity(Map.class);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            Map<?, ?> first = response.getBody();
+            assertNotNull(first);
+            assertEquals(2, ((List<?>) first.get("content")).size());
+            assertEquals(0, ((Number) first.get("number")).intValue());
+            assertEquals(3, ((Number) first.get("totalElements")).longValue());
+            assertEquals(2, ((Number) first.get("totalPages")).intValue());
+            Map<?, ?> second = client.get().uri("/page?page=1&size=2")
+                    .retrieve().body(Map.class);
+            assertNotNull(second);
+            assertEquals(1, ((List<?>) second.get("content")).size());
+            assertEquals(1, ((Number) second.get("number")).intValue());
+            Map<?, ?> beyondEnd = client.get().uri("/page?page=5&size=2")
+                    .retrieve().body(Map.class);
+            assertNotNull(beyondEnd);
+            assertTrue(((List<?>) beyondEnd.get("content")).isEmpty());
+        } finally {
+            for (Todo todo : created) {
+                client.delete().uri("/{id}", todo.getId()).retrieve().toBodilessEntity();
+            }
+        }
+    }
+
+    @Test
+    void rejectsBlankAndMissingFieldsBeforeSaving() {
+        RestClient client = RestClient.builder()
+                .baseUrl("http://localhost:" + port + "/api/v1/todo")
+                .build();
+        Todo[] before = client.get().retrieve().body(Todo[].class);
+        assertNotNull(before);
+        Todo blankTitle = new Todo();
+        blankTitle.setTitle("   ");
+        blankTitle.setDescription("Description is present");
+        Todo blankDescription = new Todo();
+        blankDescription.setTitle("Title is present");
+        blankDescription.setDescription("   ");
+        Todo missingFields = new Todo();
+        for (Todo invalid : List.of(blankTitle, blankDescription, missingFields)) {
+            assertThrows(HttpClientErrorException.BadRequest.class,
+                    () -> client.post().uri("/create").body(invalid).retrieve().toBodilessEntity());
+            assertThrows(HttpClientErrorException.BadRequest.class,
+                    () -> client.put().body(invalid).retrieve().toBodilessEntity());
+        }
+        Todo[] after = client.get().retrieve().body(Todo[].class);
+        assertNotNull(after);
+        assertEquals(before.length, after.length);
+    }
+
+    @Test
+    void publishesOpenApiAndSwaggerUi() {
+        RestClient client = RestClient.builder().baseUrl("http://localhost:" + port).build();
+        ResponseEntity<Map> specification = client.get().uri("/v3/api-docs")
+                .retrieve().toEntity(Map.class);
+        assertEquals(HttpStatus.OK, specification.getStatusCode());
+        assertNotNull(specification.getBody());
+        assertNotNull(specification.getBody().get("openapi"));
+        Map<?, ?> paths = (Map<?, ?>) specification.getBody().get("paths");
+        assertNotNull(paths);
+        assertTrue(paths.containsKey("/api/v1/todo/page"));
+        assertTrue(paths.containsKey("/api/v1/todo/create"));
+        ResponseEntity<String> ui = client.get().uri("/swagger-ui/index.html")
+                .retrieve().toEntity(String.class);
+        assertEquals(HttpStatus.OK, ui.getStatusCode());
+        assertNotNull(ui.getHeaders().getContentType());
+        assertTrue(MediaType.TEXT_HTML.isCompatibleWith(ui.getHeaders().getContentType()));
+        assertNotNull(ui.getBody());
+        assertTrue(ui.getBody().contains("Swagger UI"));
     }
 }

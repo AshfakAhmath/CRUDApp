@@ -1,42 +1,57 @@
 # Spring Boot learning project
 
-A Java 25 Spring Boot project for practicing REST controllers, dependency injection, and Spring Data JPA with an in-memory H2 database.
+A Java 25 Spring Boot backend for practising REST APIs, Spring Data JPA, PostgreSQL configuration, validation, pagination, and OpenAPI documentation. A React Native client is planned.
 
-The PostgreSQL JDBC driver has also been added as a dependency. The current application configuration still selects H2; a PostgreSQL connection has not been configured or verified yet.
+## Implemented API
 
-## Current progress
+| Method and route | Behaviour |
+|---|---|
+| `GET /hello` | Returns a greeting. |
+| `POST /api/v1/todo/create` | Saves a valid Todo and returns HTTP 201. |
+| `GET /api/v1/todo/{id}` | Returns a Todo with HTTP 200; the handler catches runtime exceptions and returns an empty 404. |
+| `GET /api/v1/todo` | Returns all Todos as a JSON array. |
+| `GET /api/v1/todo/page?page=0&size=20` | Returns a Spring Data `Page<Todo>`; both query parameters are required and page numbers start at zero. |
+| `PUT /api/v1/todo` | Validates and saves the request entity, including its ID, and returns HTTP 200. |
+| `DELETE /api/v1/todo/{id}` | Loads and deletes the Todo; success returns HTTP 200 with an empty body. |
 
-- `/hello` returns a greeting.
-- `Todo` is a JPA entity and `TodoRepository` extends `JpaRepository<Todo, Long>`.
-- `POST /api/v1/todo/create` saves a Todo to the database and returns the saved entity with HTTP 201.
-- `GET /api/v1/todo/{id}` reads a Todo by ID and returns HTTP 200, or an empty HTTP 404 response when the service throws a runtime exception.
-- `GET /api/v1/todo` returns all Todos as a JSON array.
-- `PUT /api/v1/todo` passes the request entity, including its ID, to `save` and returns HTTP 200. Use an existing ID to update a saved Todo; missing-ID handling and input validation are not implemented yet.
-- `DELETE /api/v1/todo/{id}` loads and deletes the Todo, returning HTTP 200 with an empty body. Missing-ID errors are not mapped to a dedicated response on this route.
-- Lombok `@Data` supplies accessors for the Todo fields, including the `complete` flag.
-- The earlier `/get` and `TodoId` query-parameter demo handlers have been removed. Pagination, request DTOs, and validation are still future work. The GET handler currently catches every runtime exception as 404, so a specific not-found exception and shared error handler are useful next improvements.
+Both `title` and `description` must contain non-whitespace text. `@NotBlank` defines the constraints and `@Valid` triggers request validation for create and update. Invalid bodies receive HTTP 400 before persistence.
 
-The tests include context startup and an HTTP integration test covering empty listing, creation, lookup, listing, updating an existing Todo, deletion, and lookup after deletion using an isolated H2 database.
+The entity uses Lombok `@Data`. Maven explicitly registers its annotation processor, and Spring Boot manages its version and the SLF4J logging API version. After changing annotation-processor settings, run `.\mvnw.cmd clean test` once to discard stale compiled classes.
 
-The Maven compiler configuration explicitly registers Lombok as an annotation processor, which is required on JDK 23 and later. Spring Boot manages the Lombok version used by the dependency and processor.
+## Run locally on Windows
 
-After changing annotation-processor settings, run `.\mvnw.cmd clean test` once to rebuild any classes compiled with the old configuration.
-
-## Run locally
-
-Install a JDK compatible with the Java 25 build target, then use the Maven wrapper from the project directory:
+Use a JDK compatible with the Java 25 build target. Start the application through `HelloWorldApplication`; `Main` is an earlier standalone exercise.
 
 ```powershell
 .\mvnw.cmd test
 .\mvnw.cmd spring-boot:run
 ```
 
-The application runs at `http://localhost:8090`. Use `HelloWorldApplication` as the application entry point. The standalone `Main` class is an earlier exercise and does not initialize Spring dependency injection.
+The application listens on port 8090. Normal runs use PostgreSQL. Supply `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` through environment variables or the ignored `src/main/resources/application-local.properties` file. `DB_USERNAME` defaults to `postgres` when no value is supplied.
 
-## Database configuration
+The optional local file uses property keys named `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. Values previously configured locally are preserved there. Environment variables take precedence over those local values. Keep passwords out of tracked files, logs, screenshots, and commits.
 
-H2 uses `jdbc:h2:mem:tododb`; its data lasts only for the running application. The H2 console is at `http://localhost:8090/h2-console`.
+The configured PostgreSQL database must already exist. Hibernate uses `ddl-auto=update` for this learning setup; versioned schema migrations and production configuration are future work. SQL logging is enabled for development. H2 remains available for automated tests and is not the normal runtime datasource.
 
-Tracked configuration defaults to username `sa` and an empty password for local H2 practice. Set `DB_USERNAME` and `DB_PASSWORD` to override these defaults. Existing local credentials are retained in the ignored file `src/main/resources/application-local.properties`, which is loaded automatically when present. Values in that file override the corresponding defaults and placeholders in `application.properties`; remove those local entries to use `DB_USERNAME` and `DB_PASSWORD` instead.
+## API documentation
 
-Keep passwords, tokens, and private keys out of Git. Build output, IDE settings, local configuration, and local database files are ignored.
+The springdoc Web MVC UI starter provides:
+
+- OpenAPI JSON: `http://localhost:8090/v3/api-docs`
+- Swagger UI: `http://localhost:8090/swagger-ui/index.html`
+
+Swagger's request actions call the API and can change data. Use a development database.
+
+## Verification and remaining work
+
+Tests use a dedicated H2 configuration under `src/test/resources`, so they do not require PostgreSQL credentials or modify a personal database. They cover context startup, a real HTTP CRUD lifecycle, page content and metadata, blank/missing-field rejection on create and update, and OpenAPI/Swagger UI responses.
+
+The current API is still a learning implementation:
+
+- Updates accept an entity directly; a missing/default ID is not guaranteed to mean an existing-record update.
+- The GET handler treats every runtime exception as not found. Missing update/delete records need a deliberate, shared error contract.
+- Pagination has no documented maximum size, default values, deterministic sort, or dedicated invalid-range handling.
+- Pagination currently exposes the framework's page JSON representation; a stable response DTO is future work.
+- Request/response DTOs, length constraints, migrations, authentication, and task ownership remain future work.
+
+The earlier `/get` and `TodoId` query-parameter demo handlers have been removed. Build output, IDE files, and local credentials are excluded from Git.
