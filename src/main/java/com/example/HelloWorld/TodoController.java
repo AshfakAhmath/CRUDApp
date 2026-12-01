@@ -1,6 +1,9 @@
 package com.example.HelloWorld;
 
+import com.example.HelloWorld.models.Todo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -12,13 +15,12 @@ public class TodoController {
 
     @GetMapping("/get")
     String getTodoService(){
-        todoService.printTodo();
         return "Todo";
     }
 
     @GetMapping("/{id}")
-    String getTodo(@PathVariable long id){
-        return "Todo with " + id;
+    ResponseEntity<Todo> getTodo(@PathVariable long id){
+        return new ResponseEntity<>(todoService.getTodoById(id), HttpStatus.OK) ;
     }
 
     @GetMapping("")
@@ -27,8 +29,8 @@ public class TodoController {
     }
 
     @PostMapping("/create")
-    String createAccount(@RequestBody String body){
-        return body;
+    ResponseEntity<Todo> createAccount(@RequestBody Todo todo){
+        return new ResponseEntity<>(todoService.createTodo(todo), HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}")

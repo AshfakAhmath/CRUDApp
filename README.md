@@ -6,8 +6,10 @@ A Java 25 Spring Boot project for practicing REST controllers, dependency inject
 
 - `/hello` returns a greeting.
 - `Todo` is a JPA entity and `TodoRepository` extends `JpaRepository<Todo, Long>`.
-- `GET /api/v1/todo/get` reads all Todo records and prints them to the application console, then returns the text `Todo`.
-- Other Todo endpoints demonstrate path variables, query parameters, request bodies, and HTTP methods. Their responses are placeholders; create, update, delete, and pagination are not implemented yet.
+- `POST /api/v1/todo/create` saves a Todo to the database and returns the saved entity with HTTP 201.
+- `GET /api/v1/todo/{id}` reads a Todo by ID and returns it with HTTP 200. A missing ID currently raises a generic runtime exception; a dedicated HTTP 404 response is not implemented yet.
+- Lombok `@Data` supplies accessors for the Todo fields, including the `complete` flag.
+- `GET /api/v1/todo/get` returns the placeholder text `Todo`. The query-parameter, update, and delete routes are also learning placeholders; listing all Todos, updates, deletion, and pagination are not implemented yet.
 
 ## Run locally
 
