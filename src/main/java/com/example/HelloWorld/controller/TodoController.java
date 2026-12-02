@@ -1,5 +1,6 @@
-package com.example.HelloWorld;
+package com.example.HelloWorld.controller;
 
+import com.example.HelloWorld.service.TodoService;
 import com.example.HelloWorld.models.Todo;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -49,9 +50,9 @@ public class TodoController {
         return new ResponseEntity<>(todoService.createTodo(todo), HttpStatus.CREATED);
     }
 
-    @PutMapping
-    ResponseEntity<Todo> putTodo(@Valid @RequestBody Todo todo){
-        return new ResponseEntity<>(todoService.updateTodo(todo), HttpStatus.OK);
+    @PutMapping("/{id}")
+    ResponseEntity<Todo> putTodo(@Valid @RequestBody Todo todo, @PathVariable long id){
+        return new ResponseEntity<>(todoService.updateTodo(todo, id), HttpStatus.OK);
     }
 
     @DeleteMapping("/{id}")

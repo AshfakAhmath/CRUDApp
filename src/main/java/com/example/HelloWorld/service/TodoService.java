@@ -1,6 +1,7 @@
-package com.example.HelloWorld;
+package com.example.HelloWorld.service;
 
 import com.example.HelloWorld.models.Todo;
+import com.example.HelloWorld.repository.TodoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -31,8 +32,13 @@ public class TodoService {
         return todoRepository.findAll(pageable);
     }
 
-    public Todo updateTodo(Todo todo){
-        return todoRepository.save(todo);
+    public Todo updateTodo(Todo todo, Long id){
+        Todo existingTodo = todoRepository.findById(id).orElseThrow(() -> new RuntimeException("Todo not found"));
+        existingTodo.setTitle(todo.getTitle());
+        existingTodo.setDescription(todo.getDescription());
+        existingTodo.setComplete(todo.isComplete());
+
+        return todoRepository.save(existingTodo);
     }
 
     public void deleteTodoById(Long id){

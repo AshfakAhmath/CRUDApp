@@ -11,7 +11,7 @@ A Java 25 Spring Boot backend for practising REST APIs, Spring Data JPA, Postgre
 | `GET /api/v1/todo/{id}` | Returns a Todo with HTTP 200; the handler catches runtime exceptions and returns an empty 404. |
 | `GET /api/v1/todo` | Returns all Todos as a JSON array. |
 | `GET /api/v1/todo/page?page=0&size=20` | Returns a Spring Data `Page<Todo>`; both query parameters are required and page numbers start at zero. |
-| `PUT /api/v1/todo` | Validates and saves the request entity, including its ID, and returns HTTP 200. |
+| `PUT /api/v1/todo/{id}` | Validates the request, loads the existing Todo using the path ID, copies title/description/completion, and returns HTTP 200. A body ID does not select or change the stored record. |
 | `DELETE /api/v1/todo/{id}` | Loads and deletes the Todo; success returns HTTP 200 with an empty body. |
 
 Both `title` and `description` must contain non-whitespace text. `@NotBlank` defines the constraints and `@Valid` triggers request validation for create and update. Invalid bodies receive HTTP 400 before persistence.
@@ -20,7 +20,7 @@ The entity uses Lombok `@Data`. Maven explicitly registers its annotation proces
 
 ## Run locally on Windows
 
-Use a JDK compatible with the Java 25 build target. Start the application through `HelloWorldApplication`; `Main` is an earlier standalone exercise.
+Use a JDK compatible with the Java 25 build target. Start the application through `HelloWorldApplication`. Controllers, services, and repositories are organized into their corresponding packages beneath the application package. The unused standalone `Main` exercise has been removed.
 
 ```powershell
 .\mvnw.cmd test
@@ -60,11 +60,11 @@ curl.exe --user admin http://localhost:8090/api/v1/todo
 
 ## Verification and remaining work
 
-Tests use dedicated H2 settings and public test-only authentication fixtures under `src/test/resources`, so they do not require real credentials or modify a personal database. They cover context startup, authenticated HTTP CRUD, pagination, validation failures, generated API documentation, and HTTP 401 for missing/incorrect credentials. Security filters remain enabled in the tests.
+Tests use dedicated H2 settings and public test-only authentication fixtures under `src/test/resources`, so they do not require real credentials or modify a personal database. They cover context startup, authenticated HTTP CRUD, updates selected by path ID even when the body ID conflicts, pagination, validation failures, generated API documentation, and HTTP 401 for missing/incorrect credentials. Security filters remain enabled in the tests.
 
 The current API is still a learning implementation:
 
-- Updates accept an entity directly; a missing/default ID is not guaranteed to mean an existing-record update.
+- Updates still accept an entity-shaped body; request/response DTOs remain future work. The service now loads the path ID first, so updates do not intentionally create records for missing IDs.
 - The GET handler treats every runtime exception as not found. Missing update/delete records need a deliberate, shared error contract.
 - Pagination has no documented maximum size, default values, deterministic sort, or dedicated invalid-range handling.
 - Pagination currently exposes the framework's page JSON representation; a stable response DTO is future work.

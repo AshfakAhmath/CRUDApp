@@ -71,7 +71,9 @@ class TodoApiIntegrationTests {
 
         created.setTitle("CRUD verified");
         created.setComplete(true);
-        ResponseEntity<Todo> update = client.put().body(created)
+        // The path selects the record; a conflicting body ID must be ignored.
+        created.setId(id + 1000);
+        ResponseEntity<Todo> update = client.put().uri("/{id}", id).body(created)
                 .retrieve().toEntity(Todo.class);
         assertEquals(HttpStatus.OK, update.getStatusCode());
         assertNotNull(update.getBody());
@@ -153,7 +155,7 @@ class TodoApiIntegrationTests {
             assertThrows(HttpClientErrorException.BadRequest.class,
                     () -> client.post().uri("/create").body(invalid).retrieve().toBodilessEntity());
             assertThrows(HttpClientErrorException.BadRequest.class,
-                    () -> client.put().body(invalid).retrieve().toBodilessEntity());
+                    () -> client.put().uri("/{id}", 123L).body(invalid).retrieve().toBodilessEntity());
         }
         Todo[] after = client.get().retrieve().body(Todo[].class);
         assertNotNull(after);
